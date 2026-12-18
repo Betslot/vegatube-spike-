@@ -139,16 +139,18 @@
 
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
+  const TEST_VIDEOS = ['M7lc1UVf-VE', 'aqz-KE-bpKQ', 'ScMzIvxBSi4'];
+  let videoIdx = 0;
+
   const ACTIONS = [
     { id: 'up', label: 'Up', def: { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38 } },
     { id: 'down', label: 'Down', def: { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40 } },
-    { id: 'left', label: 'Left / Nav', def: { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37 } },
-    { id: 'right', label: 'Right / Nav', def: { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 } },
+    { id: 'left', label: 'Left (Prev Video)', def: { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37 } },
+    { id: 'right', label: 'Right (Next Video)', def: { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 } },
     { id: 'select', label: 'OK / Select', def: { key: 'Enter', code: 'Enter', keyCode: 13 } },
     { id: 'playPause', label: 'Play / Pause', def: { key: 'MediaPlayPause', code: 'MediaPlayPause', keyCode: 179 } },
     { id: 'rewind', label: 'Skip Back <<', def: { key: 'MediaRewind', code: 'MediaRewind', keyCode: 227 } },
     { id: 'fastForward', label: 'Skip Fwd >>', def: { key: 'MediaFastForward', code: 'MediaFastForward', keyCode: 228 } },
-    { id: 'menu', label: 'Menu (Mini)', def: { key: 'ContextMenu', code: 'ContextMenu', keyCode: 93 } },
     { id: 'back', label: 'Back', def: { key: 'Escape', code: 'Escape', keyCode: 27 } },
     { id: 'testMode', label: 'Toggle Video Test', def: null },
     { id: 'reset', label: 'Reset Defaults', def: null }
@@ -216,14 +218,18 @@
     if (!yt || !yt.getPlayerState) return;
     if (matchAction(e, 'select') || matchAction(e, 'playPause')) {
       yt.getPlayerState() === 1 ? yt.pauseVideo() : yt.playVideo();
-    } else if (matchAction(e, 'right') || matchAction(e, 'fastForward')) {
+    } else if (matchAction(e, 'right')) {
+      videoIdx = (videoIdx + 1) % TEST_VIDEOS.length;
+      yt.loadVideoById(TEST_VIDEOS[videoIdx]);
+      $('hint').textContent = `Switched to Next Video (${videoIdx + 1}/${TEST_VIDEOS.length})`;
+    } else if (matchAction(e, 'left')) {
+      videoIdx = (videoIdx - 1 + TEST_VIDEOS.length) % TEST_VIDEOS.length;
+      yt.loadVideoById(TEST_VIDEOS[videoIdx]);
+      $('hint').textContent = `Switched to Previous Video (${videoIdx + 1}/${TEST_VIDEOS.length})`;
+    } else if (matchAction(e, 'fastForward')) {
       yt.seekTo(yt.getCurrentTime() + 10, true);
-    } else if (matchAction(e, 'left') || matchAction(e, 'rewind')) {
+    } else if (matchAction(e, 'rewind')) {
       yt.seekTo(Math.max(0, yt.getCurrentTime() - 10), true);
-    } else if (matchAction(e, 'menu')) {
-      const box = $('player-box');
-      box.style.transform = box.style.transform ? '' : 'scale(0.65)';
-      $('hint').textContent = 'Menu triggered! Mini-player toggled.';
     } else if (matchAction(e, 'back')) {
       testMode = false;
       $('hint').textContent = 'Returned to Mapper mode.';
