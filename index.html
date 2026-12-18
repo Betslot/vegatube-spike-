@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>VegaTube Spike</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#fff;font:28px sans-serif}
+  #wrap{position:absolute;inset:5%}              /* 5% overscan safe zone */
+  #player{width:100%;height:70%;pointer-events:none}
+  #hud{height:30%;overflow:hidden;line-height:1.3}
+  #log{color:#9f9;white-space:pre}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="player"></div>
+  <div id="hud">
+    <div id="state">state: loading</div>
+    <div>OK/Enter = play/pause · Left/Right = seek 10s</div>
+    <div id="log"></div>
+  </div>
+</div>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+  let yt;
+  const $ = id => document.getElementById(id);
+  const log = [];
+  function say(s){ log.unshift(s); log.length = 4; $('log').textContent = log.join('\n'); }
+
+  window.onYouTubeIframeAPIReady = () => {
+    yt = new YT.Player('player', {
+      videoId: 'M7lc1UVf-VE',               // YouTube's own API demo video
+      playerVars: { controls: 0, rel: 0, playsinline: 1, origin: location.origin },
+      events: {
+        onReady: () => {
+          const f = document.querySelector('iframe');
+          f.tabIndex = -1;                   // keep D-pad focus out of the embed
+          f.style.pointerEvents = 'none';
+          f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+          $('state').textContent = 'state: ready';
+        },
+        onStateChange: e => $('state').textContent = 'state: ' + e.data,
+        onError: e => $('state').textContent = 'ERROR ' + e.data  // 150 / 153 shows here
+      }
+    });
+  };
+
+  addEventListener('keydown', e => {
+    say(`key=${e.key} code=${e.code} keyCode=${e.keyCode}`);
+    if (!yt || !yt.getPlayerState) return;
+    if (e.key === 'Enter') {
+      yt.getPlayerState() === 1 ? yt.pauseVideo() : yt.playVideo();
+    } else if (e.key === 'ArrowRight') {
+      yt.seekTo(yt.getCurrentTime() + 10, true);
+    } else if (e.key === 'ArrowLeft') {
+      yt.seekTo(Math.max(0, yt.getCurrentTime() - 10), true);
+    }
+    e.preventDefault();
+  });
+</script>
+</body>
+</html>
